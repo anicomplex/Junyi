@@ -1,13 +1,7 @@
-# 构建产物、模型、词典（体积大，可重新生成或下载）
-out/
+# 构建产物（模型和词典切块存在 models/，用 restore.sh 还原）
+/out/
 bin/
 obj/
-*.exe
-*.dll
-*.zip
-*.model
-*.npz
-*.gz
 __pycache__/
 *.pyc
 # 私密文件
