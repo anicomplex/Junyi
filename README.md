@@ -22,6 +22,10 @@
 
 `main` 上的代码是还没定稿的 4.3 开发版。
 
-## 来源和许可
+## 许可
 
-模型来自 [Mozilla Firefox Translations](https://github.com/mozilla/translations)（MPL 2.0），词典来自 [ECDICT](https://github.com/skywind3000/ECDICT)（MIT）。论文摘要和原文的版权归原作者和期刊，只作研究用。
+Copyright 2026 Dragon Jiang
+
+源码公开，禁止商用。代码、界面、文档和自行整理的术语库采用 [PolyForm Noncommercial 1.0.0](LICENSE.md)：可以下载、编译、修改和转发，只限非商业用途；转发时必须保留协议和 [`NOTICE`](NOTICE) 里的署名行。
+
+第三方内容按各自的许可：模型来自 [Mozilla Firefox Translations](https://github.com/mozilla/translations)（MPL 2.0），词典来自 [ECDICT](https://github.com/skywind3000/ECDICT)（MIT），字体为 SIL OFL 1.1。论文摘要和原文的版权归原作者和期刊。详见 [`NOTICE`](NOTICE)。
