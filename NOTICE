@@ -6,10 +6,12 @@ Required Notice: Copyright 2026 Dragon Jiang (https://github.com/anicomplex/Juny
 
 以下第三方内容不在上述授权范围内，仍按各自的许可：
 
-- 翻译模型（models/ 中的 enzh、zhen、enzh4、zhen4，以及在其基础上微调的 en2、zh1）：Mozilla Firefox Translations，MPL 2.0
+- 翻译模型（models/ 中的 enzh、zhen、enzh4、zhen4，以及在其基础上微调的 enzh43、zhen43）：Mozilla Firefox Translations，MPL 2.0
   https://github.com/mozilla/translations
 - 词典（models/dict.bin.gz）：ECDICT，MIT
   https://github.com/skywind3000/ECDICT
+- 拼音表和地名（src/pinyin.hpp）：由 pypinyin（MIT，https://github.com/mozillazg/python-pinyin）和
+  Administrative-divisions-of-China（WTFPL，https://github.com/modood/Administrative-divisions-of-China）生成
 - 字体（data/fonts/）：由思源宋体和 Source Serif 裁剪、改名而来，SIL OFL 1.1，全文见 data/fonts/OFL.txt
 - 语料（corpus/）：论文摘要和原文的版权归原作者和期刊；其中 PubMed Central 论文的许可写在各篇文件里，
   CSL 数据集为 Apache-2.0
