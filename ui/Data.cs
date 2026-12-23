@@ -59,7 +59,7 @@ namespace Myco {
         });
         static long Len(string p) { var f = new FileInfo(p); return f.Exists ? f.Length : 0; }
         static void Fetch(Item i, string part, Action<long> progress, CancellationToken ct) {
-            long at = Len(part); var r = (HttpWebRequest)WebRequest.Create(i.Url); r.Timeout = 20000; r.ReadWriteTimeout = 30000; r.UserAgent = "MycoTrans/4.2"; if (at > 0) r.AddRange(at); var buf = new byte[1 << 16];
+            long at = Len(part); var r = (HttpWebRequest)WebRequest.Create(i.Url); r.Timeout = 20000; r.ReadWriteTimeout = 30000; r.UserAgent = "MycoTrans/4.3"; if (at > 0) r.AddRange(at); var buf = new byte[1 << 16];
             using (ct.Register(r.Abort)) using (var w = (HttpWebResponse)r.GetResponse()) {
                 if (w.StatusCode != HttpStatusCode.PartialContent) at = 0; long left = i.Gz - at;
                 if (w.ContentLength >= 0 && w.ContentLength != left) throw new IOException("服务器返回的内容不正确（可能需要先登录校园网）");
