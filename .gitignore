@@ -1,0 +1,17 @@
+# 构建产物、模型、词典（体积大，可重新生成或下载）
+out/
+bin/
+obj/
+*.exe
+*.dll
+*.zip
+*.model
+*.npz
+*.gz
+__pycache__/
+*.pyc
+# 私密文件
+.env*
+*.pem
+*.key
+*.pfx
