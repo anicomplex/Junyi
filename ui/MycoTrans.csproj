@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType><TargetFramework>net48</TargetFramework><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
     <EnableWindowsTargeting>true</EnableWindowsTargeting><PlatformTarget>x64</PlatformTarget><LangVersion>latest</LangVersion><DebugType>none</DebugType>
     <RootNamespace>Myco</RootNamespace><AssemblyName>MycoTrans</AssemblyName><ApplicationIcon>app.ico</ApplicationIcon><ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>4.3.1</Version><Product>菌译 MycoTrans</Product><Company>Dragon Jiang</Company><Copyright>© 2026 Dragon Jiang. PolyForm Noncommercial 1.0.0</Copyright><AssemblyTitle>菌译 - 离线学术翻译词典</AssemblyTitle><ImplicitUsings>disable</ImplicitUsings><GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Version>4.3.2</Version><Product>菌译 MycoTrans</Product><Company>Dragon Jiang</Company><Copyright>© 2026 Dragon Jiang. PolyForm Noncommercial 1.0.0</Copyright><AssemblyTitle>菌译 - 离线学术翻译词典</AssemblyTitle><ImplicitUsings>disable</ImplicitUsings><GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /><Reference Include="Microsoft.CSharp" /><Resource Include="app.ico" /></ItemGroup>
   <!-- payload 目录中的 *.gz 嵌入 exe，首次运行释放。-p:Full=true 时同时嵌入翻译模型 -->

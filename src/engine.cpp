@@ -162,13 +162,15 @@ API char* mt_latin(const char* s) {
     }
     put(at, q.size(), "0"); return ret(o.s);
 }
-// 孢子印（预乘 BGRA）。base 非 0 时连同褶线区以外不动的粉尘一起画
+// 孢子印（预乘 BGRA）。all 非 0 时连同褶线区以外不动的粉尘一起画
 API void* spore_new(unsigned seed, int n) { return new spore::Print(seed, n); }
 API void spore_free(void* p) { delete (spore::Print*)p; }
-API void spore_draw(void* p, double t, unsigned rgb, int base, int y0, int y1, uint32_t* bgra) {
+// 走一步：t 为动画时刻，dt 为距上一帧的秒数；鼠标移到 (x, y)，这一帧里移动了 (dx, dy)，以图宽为 1
+API void spore_step(void* p, double t, float dt, float x, float y, float dx, float dy) { auto& k = *(spore::Print*)p; k.push(x, y, dx, dy, dt); k.settle(dt); k.pose(t); }
+API void spore_draw(void* p, unsigned rgb, int all, int y0, int y1, uint32_t* bgra) {
     auto& k = *(spore::Print*)p; uint32_t c[256]; for (unsigned v = 0; v < 256; ++v) c[v] = v << 24 | (rgb >> 16 & 255) * v / 255 << 16 | (rgb >> 8 & 255) * v / 255 << 8 | (rgb & 255) * v / 255;
-    if (base) for (size_t i = 0; i < k.dust.size(); ++i) bgra[i] = c[k.dust[i]];
-    k.frame(t, y0, y1, [&](size_t i, int v) { bgra[i] = c[v]; });
+    if (all) for (size_t i = 0; i < k.dust.size(); ++i) bgra[i] = c[k.dust[i]];
+    k.frame(y0, y1, [&](size_t i, int v) { bgra[i] = c[v]; });
 }
 
 // ================================================================ 划词支持
