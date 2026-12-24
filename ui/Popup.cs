@@ -3,9 +3,10 @@ namespace Myco {
     /// <summary>不抢焦点的浮动窗口。圆角和阴影交给系统合成器（DWM）绘制，不用 WPF 的透明窗口，弹出更快</summary>
     class Floating : Window {
         protected Native.POINT at; protected IntPtr H; readonly int corner;
-        public Floating(int corner) {
-            this.corner = corner; WindowStyle = WindowStyle.None; Topmost = true; ShowActivated = false; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize; FontFamily = Ui.Res<FontFamily>("UiFont"); FontSize = 13; Left = Top = -3000; UseLayoutRounding = true;
-            SetResourceReference(BackgroundProperty, "Solid"); SetResourceReference(ForegroundProperty, "Text"); SourceInitialized += (s, e) => { H = new WindowInteropHelper(this).Handle; Native.NoActivate(H); Native.Shadow(H); Skin(); }; Ui.ThemeChanged += Skin; Closing += (s, e) => e.Cancel = !App.Quitting;
+        /// <param name="take">true 为普通对话框：显示时取得焦点，关闭即销毁</param>
+        public Floating(int corner, bool take = false) {
+            this.corner = corner; WindowStyle = WindowStyle.None; Topmost = !take; ShowActivated = take; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize; FontFamily = Ui.Res<FontFamily>("UiFont"); FontSize = 13; if (!take) Left = Top = -3000; UseLayoutRounding = true;
+            SetResourceReference(BackgroundProperty, "Solid"); SetResourceReference(ForegroundProperty, "Text"); SourceInitialized += (s, e) => { H = new WindowInteropHelper(this).Handle; if (!take) Native.NoActivate(H); Native.Shadow(H); Skin(); }; Ui.ThemeChanged += Skin; if (take) Closed += (s, e) => Ui.ThemeChanged -= Skin; else Closing += (s, e) => e.Cancel = !App.Quitting;
         }
         void Skin() { if (H == IntPtr.Zero) return; var c = ((SolidColorBrush)Ui.Res<Brush>("Line")).Color; Native.Dwm(H, 20, Ui.Dark ? 1 : 0); Native.Dwm(H, 33, corner); Native.Dwm(H, 34, c.B << 16 | c.G << 8 | c.R); HwndSource.FromHwnd(H).CompositionTarget.BackgroundColor = ((SolidColorBrush)Ui.Res<Brush>("Solid")).Color; }
         public IntPtr Handle0 => new WindowInteropHelper(this).EnsureHandle();

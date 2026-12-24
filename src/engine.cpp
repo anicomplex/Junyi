@@ -162,10 +162,13 @@ API char* mt_latin(const char* s) {
     }
     put(at, q.size(), "0"); return ret(o.s);
 }
-// 生成一枚孢子印（预乘 BGRA）
-API void ui_spore(unsigned seed, int n, unsigned rgb, uint8_t* bgra) {
-    vector<uint8_t> a((size_t)n * n); spore::draw(seed, n, a.data()); unsigned r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
-    for (size_t i = 0; i < a.size(); ++i) { unsigned v = a[i]; bgra[i * 4] = b * v / 255; bgra[i * 4 + 1] = g * v / 255; bgra[i * 4 + 2] = r * v / 255; bgra[i * 4 + 3] = v; }
+// 孢子印（预乘 BGRA）。base 非 0 时连同褶线区以外不动的粉尘一起画
+API void* spore_new(unsigned seed, int n) { return new spore::Print(seed, n); }
+API void spore_free(void* p) { delete (spore::Print*)p; }
+API void spore_draw(void* p, double t, unsigned rgb, int base, int y0, int y1, uint32_t* bgra) {
+    auto& k = *(spore::Print*)p; uint32_t c[256]; for (unsigned v = 0; v < 256; ++v) c[v] = v << 24 | (rgb >> 16 & 255) * v / 255 << 16 | (rgb >> 8 & 255) * v / 255 << 8 | (rgb & 255) * v / 255;
+    if (base) for (size_t i = 0; i < k.dust.size(); ++i) bgra[i] = c[k.dust[i]];
+    k.frame(t, y0, y1, [&](size_t i, int v) { bgra[i] = c[v]; });
 }
 
 // ================================================================ 划词支持

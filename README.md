@@ -4,7 +4,7 @@
 
 ## 下载
 
-成品在 [`release/4.3`](release/4.3)，旧版在 [`release/4.2`](release/4.2)。标准版 `MycoTrans.exe` 下载就能用；完整版翻译更准，切成了四块，拼接方法见那里的说明。用法见[使用说明](使用说明.md)。
+成品在 [`release/4.3.1`](release/4.3.1)，旧版在 [`release/4.3`](release/4.3) 和 [`release/4.2`](release/4.2)。标准版 `MycoTrans.exe` 下载就能用；完整版翻译更准，切成了四块，拼接方法见那里的说明。用法见[使用说明](使用说明.md)。
 
 ## 反馈问题
 
@@ -24,7 +24,7 @@
 
 构建前先运行 `./restore.sh` 还原模型，再运行 `./build.sh`（标准版）或 `./build.sh full`（完整版）。
 
-`main` 上的代码就是 4.3 版。想用自己的句子继续微调模型，见 [`dev/train-win`](dev/train-win)。
+`main` 上的代码就是 4.3.1 版，翻译部分和 4.3 完全相同。想用自己的句子继续微调模型，见 [`dev/train-win`](dev/train-win)。
 
 ## 许可
 

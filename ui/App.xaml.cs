@@ -2,7 +2,6 @@ using System; using System.Diagnostics; using System.Linq; using System.Threadin
 namespace Myco {
     public partial class App : Application {
         internal static App Me => (App)Current; internal static bool Quitting; internal MainWindow Win; Popup pop; Dot dot; Forms.NotifyIcon tray; ContextMenu menu; Mutex mx; IntPtr hwnd; uint mShow, mSel, mClick; int lastCopy; string lastText; bool grabbing;
-        internal class HK { public string Name; public uint Mod, Vk; } internal static readonly HK[] Keys = { new HK { Name = "Ctrl+Alt+D", Mod = 3, Vk = 'D' }, new HK { Name = "Alt+Q", Mod = 1, Vk = 'Q' }, new HK { Name = "Ctrl+Shift+X", Mod = 6, Vk = 'X' }, new HK { Name = "F8", Mod = 0, Vk = 0x77 }, new HK { Name = "关闭" } };
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         internal static bool Autostart { get { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey)) return k?.GetValue("MycoTrans") != null; } set { using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey)) if (value) k.SetValue("MycoTrans", "\"" + Process.GetCurrentProcess().MainModule.FileName + "\" --tray"); else k.DeleteValue("MycoTrans", false); } }
         protected override async void OnStartup(StartupEventArgs e) {
@@ -25,8 +24,9 @@ namespace Myco {
         static void Log(Exception x) { try { System.IO.File.AppendAllText(System.IO.Path.Combine(Store.User, "error.log"), DateTime.Now + "\r\n" + x + "\r\n\r\n"); } catch { } }
         void Background() {
             pop = new Popup(q => { Win.Popup(); Win.Go(q); }); dot = new Dot(Grab); mSel = Native.RegisterWindowMessage("MycoTrans.Sel"); mClick = Native.RegisterWindowMessage("MycoTrans.Click");
-            Engine.ui_start(hwnd, pop.Handle0, dot.Handle0, mSel, mClick); Native.AddClipboardFormatListener(hwnd); bool hk = SetHotkey(); Tray(); Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) => { if (Store.Theme == 0 && Ui.SystemDark() != Ui.Dark) Dispatcher.BeginInvoke(new Action(Ui.ApplyTheme)); };
-            if (!hk) Win.Say("快捷键 " + Keys[Store.Hotkey].Name + " 已被占用，请在设置中更换"); Trace("后台部件");
+            Engine.ui_start(hwnd, pop.Handle0, dot.Handle0, mSel, mClick); Native.AddClipboardFormatListener(hwnd); SetHotkey(); Tray(); Win.Activated += (s, e) => { if (!HotOk && SetHotkey()) Win.HotkeyBack(); };   // 占用者退出后自动恢复
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) => { if (Store.Theme == 0 && Ui.SystemDark() != Ui.Dark) Dispatcher.BeginInvoke(new Action(Ui.ApplyTheme)); };
+            if (!HotOk) { string m = $"快捷键 {HotKey.Name(Store.Hotkey)} 已被其他程序占用"; if (Win.IsVisible) Win.Say(m + "，请在设置中更换"); else Balloon(m, "可以在设置中换一个；划词标记和连按两次 Ctrl+C 不受影响。"); } Trace("后台部件");
         }
         void Tray() {
             using (var s = GetResourceStream(new Uri("app.ico", UriKind.Relative)).Stream) tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Text = "菌译 MycoTrans", Visible = true };
@@ -36,7 +36,14 @@ namespace Myco {
         }
         internal void Balloon(string a, string b) => tray.ShowBalloonTip(4000, a, b, Forms.ToolTipIcon.None);
         void Quit() { Quitting = true; tray.Visible = false; tray.Dispose(); Engine.Stop(); Environment.Exit(0); }
-        internal bool SetHotkey() { Native.UnregisterHotKey(hwnd, 1); var k = Keys[Store.Hotkey]; return k.Vk == 0 || Native.RegisterHotKey(hwnd, 1, k.Mod | 0x4000, k.Vk); }
+        /// <summary>快捷键是否生效。不使用快捷键时也算 true</summary>
+        internal bool HotOk = true;
+        internal bool SetHotkey() { Native.UnregisterHotKey(hwnd, 1); return HotOk = Store.Hotkey == 0 || Register(1, Store.Hotkey); }
+        bool Register(int id, int k) => Native.RegisterHotKey(hwnd, id, (uint)(k >> 8) | 0x4000, (uint)(k & 255));
+        /// <summary>试着登记一下再放开，看有没有别的程序占着</summary>
+        internal bool Free(int k) { bool ok = Register(2, k); if (ok) Native.UnregisterHotKey(hwnd, 2); return ok; }
+        /// <summary>弹出快捷键设置。期间先放开现有的快捷键，否则按下它会触发翻译。返回是否改动</summary>
+        internal bool EditHotkey() { Native.UnregisterHotKey(hwnd, 1); var b = new HotKeyBox(Store.Hotkey) { Owner = Win }; b.ShowDialog(); bool set = b.Result >= 0 && b.Result != Store.Hotkey; if (set) { Store.Hotkey = b.Result; Store.Save(); } SetHotkey(); return set; }
         internal void HideDot() { if (dot != null && dot.IsVisible) dot.Hide(); }
         internal void ShowPopup(string s, Native.POINT p) => pop.Query(s, p);
         void Grab(Native.POINT p) {

@@ -3,13 +3,13 @@ namespace Myco {
     public class SideItem { public string A { get; set; } public string B { get; set; } public bool It; public FontStyle Style => It ? FontStyles.Italic : FontStyles.Normal; }
     class CatItem { public string Name { get; set; } public string N { get; set; } }
     public partial class MainWindow : Window {
-        readonly DispatcherTimer typing = new DispatcherTimer(), toastT = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.4) }, busyT = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+        readonly DispatcherTimer typing = new DispatcherTimer(), toastT = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.4) }, busyT = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) }, sizeT = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
         readonly List<string> hist = new List<string>(); bool mute, built, ready; CancellationTokenSource dl;
         public MainWindow() {
-            InitializeComponent(); typing.Tick += (s, e) => { typing.Stop(); Run(false); }; busyT.Tick += (s, e) => { busyT.Stop(); Slide(true); };
+            InitializeComponent(); typing.Tick += (s, e) => { typing.Stop(); Run(false); }; busyT.Tick += (s, e) => { busyT.Stop(); Slide(true); }; sizeT.Tick += (s, e) => Imprint();
             toastT.Tick += (s, e) => { toastT.Stop(); Toast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(180))); };
             Topmost = Store.Top; built = true; PaintTheme(); Ui.ThemeChanged += () => { PaintTheme(); Imprint(); }; Home();
-            SourceInitialized += (s, e) => { PaintTheme(); TextOptions.SetTextFormattingMode(this, HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).CompositionTarget.TransformToDevice.M11 < 1.2 ? TextFormattingMode.Display : TextFormattingMode.Ideal); }; StateChanged += (s, e) => Root.Margin = new Thickness(WindowState == WindowState.Maximized ? 8 : 0); Hero.SizeChanged += (s, e) => Imprint();
+            SourceInitialized += (s, e) => { PaintTheme(); TextOptions.SetTextFormattingMode(this, HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).CompositionTarget.TransformToDevice.M11 < 1.2 ? TextFormattingMode.Display : TextFormattingMode.Ideal); }; StateChanged += (s, e) => Root.Margin = new Thickness(WindowState == WindowState.Maximized ? 8 : 0); Hero.SizeChanged += (s, e) => Imprint(true);
             Closing += (s, e) => { if (!App.Quitting) { e.Cancel = true; HideToTray(); } };
         }
         // ------------------------------------------------ 窗口
@@ -34,27 +34,27 @@ namespace Myco {
             if (q) In.Focus(); else if (s == NavV) ShowVoc(); else if (s == NavT) ShowTerms(); else ShowSettings();
         }
         /// <summary>引擎就绪。在此之前界面已可输入，输入的内容在这里补查</summary>
-        public void Ready() { ready = true; if (Cur != "") Run(false); else Home(); }
+        public void Ready() { ready = true; Print.Live(); if (Cur != "") Run(false); else Home(); }
         public void Progress(double v) { if (Cur == "") { Stage("首次运行", $"正在准备离线数据  {v * 100:0}%", null); if (Print.Source != null) Print.Clip = new EllipseGeometry(new Point(Print.Width / 2, Print.Height / 2), Print.Width * .5 * (.12 + .88 * v), Print.Width * .5 * (.12 + .88 * v)); if (v >= 1) Print.Clip = null; } }
 
         // ------------------------------------------------ 首页：当日的孢子印 + 今日术语
-        static uint Seed => (uint)(DateTime.Today.Year * 10000 + DateTime.Today.Month * 100 + DateTime.Today.Day); string daily; double printW; uint printed;
-        void Imprint() {
-            double w = Hero.ActualWidth, h = Hero.ActualHeight; if (w < 50) return; double d = Math.Max(w * 1.08, h * .9); Print.Width = Print.Height = d; Print.Margin = new Thickness(w * .63 - d / 2, h * .42 - d / 2, -d, -d);
-            double k = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1; int px = Math.Min(1500, (int)Math.Ceiling(d * k / 100) * 100); if (Print.Source != null && Math.Abs(printW - px) < 200 && printed == (uint)Ui.PrintColor.GetHashCode()) return; printW = px; printed = (uint)Ui.PrintColor.GetHashCode();
-            bool first = Print.Source == null; Ui.Spore(Seed, px, s => { Print.Source = s; if (first) Print.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420))); });
+        static uint Seed => (uint)(DateTime.Today.Year * 10000 + DateTime.Today.Month * 100 + DateTime.Today.Day); string daily;
+        void Imprint(bool sizing = false) {
+            double w = Hero.ActualWidth, h = Hero.ActualHeight; if (w < 50) return; double k = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1, d = Math.Round(Math.Max(w * 1.08, h * .9) * k) / k;   // 图像与屏幕像素一一对应，褶线才锐利
+            Print.Width = Print.Height = d; Print.Margin = new Thickness(Math.Round((w * .63 - d / 2) * k) / k, Math.Round((h * .42 - d / 2) * k) / k, -d, -d);
+            sizeT.Stop(); if (sizing && Print.Source != null) sizeT.Start(); else Print.Show(Seed, Math.Min(1600, (int)Math.Round(d * k)), Ui.PrintColor);   // 拖动窗口边缘时先拉伸，停手后再重算
         }
         void Stage(string small, string big, string zh) { Daily.Children.Clear(); Daily.Children.Add(Ui.Txt(small, 12, "Dim")); var t = Ui.Txt(big, zh == null ? 20 : 34, "Text", zh == null ? "Zh" : "EnD").At(-1, 6); if (zh != null && Engine.IsLatin(big)) t.FontStyle = FontStyles.Italic; Daily.Children.Add(t); if (zh != null) Daily.Children.Add(Ui.Txt(zh, 17, "Text", "Zh").At(0, 5)); }
         void OnDaily(object s, MouseButtonEventArgs e) { if (daily != null) Go(daily); }
         void Home() {
-            Engine.Stop(); SetBusy(false); Res.Visibility = Visibility.Collapsed; Hero.Visibility = Visibility.Visible; Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(Imprint)); Layout(false);   // 隐藏期间可能换过主题
+            Engine.Stop(); SetBusy(false); Res.Visibility = Visibility.Collapsed; Hero.Visibility = Visibility.Visible; Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => Imprint())); Layout(false);   // 隐藏期间可能换过主题
             Mode(null); daily = null;
             if (ready && !Engine.DictOk) Stage("离线词典没有就绪", "请重新启动程序。若仍如此，可能被安全软件拦截。", null);
             else if (ready) { var d = Engine.Daily((int)(Seed * 2654435761u >> 1)); if (d != null) { daily = d[0]; Stage("今日术语", d[0], d[1]); } }
             Tips.Children.Clear(); void Tip(string k, string t) { var p = new DockPanel { Margin = new Thickness(0, 5, 0, 0) }; var a = Ui.Txt(k, 13, "Text"); a.Width = 118; p.Children.Add(a); p.Children.Add(Ui.Txt(t, 13, "Dim")); Tips.Children.Add(p); }
             var rec = hist.AsEnumerable().Reverse().Where(x => x.Length < 40 && !x.Contains("\n")).Distinct().Take(5).ToList();
             if (rec.Count > 0) { Tips.Children.Add(Ui.Txt("最近", 12, "Dim")); foreach (var x in rec) { string k = x; var t = Ui.Txt(k, 16, "Text", "En").At(0, 5); t.Cursor = Cursors.Hand; t.Background = Brushes.Transparent; t.MouseEnter += (a, b) => t.Bind(TextBlock.ForegroundProperty, "Accent"); t.MouseLeave += (a, b) => t.Bind(TextBlock.ForegroundProperty, "Text"); t.MouseLeftButtonUp += (a, b) => Go(k); Tips.Children.Add(t); } }
-            else { Tips.Children.Add(Ui.Txt("在任何程序里划词", 12, "Dim")); Tip("选中文字", "点鼠标旁出现的标记"); if (App.Keys[Store.Hotkey].Vk != 0) Tip(App.Keys[Store.Hotkey].Name.Replace("+", " "), "译出选中的文字"); if (Store.CopyCopy) Tip("Ctrl C  C", "按住 Ctrl，连按两次 C"); }
+            else { Tips.Children.Add(Ui.Txt("在任何程序里划词", 12, "Dim")); Tip("选中文字", "点鼠标旁出现的标记"); if (Store.Hotkey != 0) Tip(HotKey.Name(Store.Hotkey, " "), "译出选中的文字"); if (Store.CopyCopy) Tip("Ctrl C  C", "按住 Ctrl，连按两次 C"); }
         }
 
         // ------------------------------------------------ 查询
@@ -174,14 +174,15 @@ namespace Myco {
         // ------------------------------------------------ 设置
         TextBlock dlT; Button dlB; Border dlBar, dlTrack;
         void ShowSettings() {
-            var l = Head("设置", out var note); note.Text = "改动即时生效。"; var about = Ui.Txt("菌译 4.3\n© 2026 Dragon Jiang\n源码公开，仅限非商业使用（PolyForm Noncommercial 1.0.0）\ngithub.com/anicomplex/Junyi\n\n词典　ECDICT（MIT）\n翻译模型　Mozilla Firefox Translations（MPL 2.0），完整版经论文摘要微调\n字体　基于思源宋体与 Source Serif 修改（OFL 1.1）\n\n除下载模型和点击联网查询外，程序不访问网络，也不上传任何内容。", 12, "Dim"); about.LineHeight = 21; about.VerticalAlignment = VerticalAlignment.Bottom; var lg = new Grid(); lg.Children.Add(l); lg.Children.Add(about);
+            var l = Head("设置", out var note); note.Text = "改动即时生效。"; var about = Ui.Txt("菌译 4.3.1\n© 2026 Dragon Jiang\n源码公开，仅限非商业使用（PolyForm Noncommercial 1.0.0）\ngithub.com/anicomplex/Junyi\n\n词典　ECDICT（MIT）\n翻译模型　Mozilla Firefox Translations（MPL 2.0），完整版经论文摘要微调\n字体　基于思源宋体与 Source Serif 修改（OFL 1.1）\n\n除下载模型和点击联网查询外，程序不访问网络，也不上传任何内容。", 12, "Dim"); about.LineHeight = 21; about.VerticalAlignment = VerticalAlignment.Bottom; var lg = new Grid(); lg.Children.Add(l); lg.Children.Add(about);
             var sp = new StackPanel { Margin = new Thickness(46, 0, 34, 30) }; Panel box = null;
             void Sec(string t) { var h = Ui.Txt(t, 12, "Dim").At(0, box == null ? 26 : 34, 0, 4); sp.Children.Add(h); box = sp; }
-            void Item(string t, string d, FrameworkElement c) { var g = new DockPanel { Margin = new Thickness(0, 12, 0, 13) }; c.VerticalAlignment = VerticalAlignment.Center; if (c.Margin.Left == 0) c.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(c, Dock.Right); g.Children.Add(c); var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; p.Children.Add(Ui.Txt(t, 14)); if (d != null) { var x = Ui.Txt(d, 12, "Dim").At(0, 4); x.LineHeight = 18; p.Children.Add(x); } g.Children.Add(p); sp.Children.Add(g); sp.Children.Add(Ui.Rule(0, 0)); }
+            void Item(string t, string d, FrameworkElement c, string ink = "Dim") { var g = new DockPanel { Margin = new Thickness(0, 12, 0, 13) }; c.VerticalAlignment = VerticalAlignment.Center; if (c.Margin.Left == 0) c.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(c, Dock.Right); g.Children.Add(c); var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; p.Children.Add(Ui.Txt(t, 14)); if (d != null) { var x = Ui.Txt(d, 12, ink).At(0, 4); x.LineHeight = 18; p.Children.Add(x); } g.Children.Add(p); sp.Children.Add(g); sp.Children.Add(Ui.Rule(0, 0)); }
             CheckBox Tg(string n, bool v, Action<bool> f) { var c = new CheckBox { Style = Ui.Res<Style>("Toggle"), IsChecked = v }; System.Windows.Automation.AutomationProperties.SetName(c, n); c.Click += (s, e) => { f(c.IsChecked == true); Store.Save(); }; return c; }
             FrameworkElement Pick(string[] n, int cur, Action<int> f) { var p = new StackPanel { Orientation = Orientation.Horizontal }; string g = Guid.NewGuid().ToString(); for (int i = 0; i < n.Length; i++) { int k = i; var r = new RadioButton { Style = Ui.Res<Style>("Seg"), GroupName = g, Content = n[i], IsChecked = i == cur, Margin = new Thickness(2, 0, 0, 0) }; r.Checked += (s, e) => { f(k); Store.Save(); }; p.Children.Add(r); } return p; }
             Sec("划词"); Item("划词后显示标记", "拖选或双击文字后，在鼠标旁显示，点击看译文", Tg("划词后显示标记", Store.Icon, v => Store.Icon = v)); Item("连按两次 Ctrl+C 翻译", "适用于所有能复制文字的程序", Tg("连按两次 Ctrl+C 翻译", Store.CopyCopy, v => Store.CopyCopy = v));
-            Item("快捷键", null, Pick(App.Keys.Select(k => k.Name).ToArray(), Store.Hotkey, v => { Store.Hotkey = v; if (!App.Me.SetHotkey()) Say(App.Keys[v].Name + " 已被其他程序占用，请换一个"); }));
+            var hk = new StackPanel { Orientation = Orientation.Horizontal }; if (Store.Hotkey != 0) { hk.Children.Add(HotKey.Draw(Store.Hotkey, false)); } var he = Ui.Btn("更改", () => { if (!App.Me.EditHotkey()) return; ShowSettings(); Say(Store.Hotkey == 0 ? "已停用快捷键" : "快捷键已改为 " + HotKey.Name(Store.Hotkey)); }); he.Margin = new Thickness(14, 0, 0, 0); System.Windows.Automation.AutomationProperties.SetName(he, "更改快捷键"); hk.Children.Add(he);
+            Item("快捷键", Store.Hotkey == 0 ? "现在没有设置" : App.Me.HotOk ? "选中文字后按下，弹出译文" : "已被其他程序占用，按下没有反应，请换一个", hk, App.Me.HotOk ? "Dim" : "Warn");
             Sec("外观"); Item("主题", null, Pick(new[] { "跟随系统", "浅色", "深色" }, Store.Theme, v => { Store.Theme = v; Ui.ApplyTheme(); ShowSettings(); }));
             var ac = new StackPanel { Orientation = Orientation.Horizontal }; for (int i = 0; i < 4; i++) { int k = i; var b = new Button { Style = Ui.Res<Style>("IconBtn"), Width = 36, Height = 36, ToolTip = Ui.AccentNames[i], Content = new Mark { Width = 24, Height = 24, Foreground = Ui.AccentPreview(i) } }; System.Windows.Automation.AutomationProperties.SetName(b, Ui.AccentNames[i]); if (i == Store.Accent) b.SetResourceReference(BorderBrushProperty, "Faint"); b.Click += (s, e) => { Store.Accent = k; Store.Save(); Ui.ApplyTheme(); ShowSettings(); }; ac.Children.Add(b); } Item("孢子印", Ui.AccentNames[Store.Accent], ac);
             Item("正文字体", null, Pick(new[] { "宋体", "黑体" }, Store.Serif ? 0 : 1, v => { Store.Serif = v == 0; Ui.LoadFonts(); })); double[] fs = { 13, 15, 17, 20 }; Item("正文字号", null, Pick(new[] { "小", "标准", "大", "特大" }, Math.Max(0, Array.IndexOf(fs, Store.Font)), v => { Store.Font = fs[v]; if (Cur != "") Run(false); }));
@@ -193,6 +194,7 @@ namespace Myco {
             Sec("帮助"); Item("反馈问题", "译错、漏译或程序出错，请到 GitHub Issues 提出", Ui.Btn("打开网页", () => Ui.Url("https://github.com/anicomplex/Junyi/issues")));
             double at = (SubR.Content as ScrollViewer)?.VerticalOffset ?? 0; var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = sp }; Put(lg, sv); sv.ScrollToVerticalOffset(at);
         }
+        public void HotkeyBack() { if (NavS.IsChecked == true) ShowSettings(); Say($"快捷键 {HotKey.Name(Store.Hotkey)} 已恢复可用"); }
         void PaintDl() { if (dlB == null) return; bool ok = Data.ModelsOk; dlB.Content = dl != null ? "暂停" : ok ? "已就绪" : $"下载 {Data.MissingBytes / 1048576.0:0} MB"; dlB.IsEnabled = dl != null || !ok; dlTrack.Visibility = dl != null ? Visibility.Visible : Visibility.Collapsed; if (dl == null) dlBar.Width = 0; dlT.Visibility = dlT.Text == "" ? Visibility.Collapsed : Visibility.Visible; }
         public async void StartDownload() {
             if (dl != null || Data.ModelsOk) return; dl = new CancellationTokenSource(); dlT.Text = "正在连接…"; PaintDl(); long tick = 0; var _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => (dlT.Parent as FrameworkElement)?.BringIntoView(new Rect(0, -60, 10, 260))));

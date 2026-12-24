@@ -22,7 +22,9 @@ namespace Myco {
         [DllImport(D, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)] static extern int ui_set_clip(string s, byte[] rtf);
         [DllImport(D, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr mt_latin(byte[] s);
         [DllImport(D, CallingConvention = CallingConvention.Cdecl)] static extern void mt_warm();
-        [DllImport(D, CallingConvention = CallingConvention.Cdecl)] static extern void ui_spore(uint seed, int n, uint rgb, byte[] bgra);
+        [DllImport(D, CallingConvention = CallingConvention.Cdecl)] public static extern IntPtr spore_new(uint seed, int n);
+        [DllImport(D, CallingConvention = CallingConvention.Cdecl)] public static extern void spore_free(IntPtr p);
+        [DllImport(D, CallingConvention = CallingConvention.Cdecl)] public static extern void spore_draw(IntPtr p, double t, uint rgb, int all, int y0, int y1, uint[] bgra);
 
         static byte[] Z(string s) => Encoding.UTF8.GetBytes((s ?? "").Replace("\0", "") + "\0");
         static string Str(IntPtr p) { int n = 0; while (Marshal.ReadByte(p, n) != 0) n++; var b = new byte[n]; Marshal.Copy(p, b, 0, n); return Encoding.UTF8.GetString(b); }
@@ -55,7 +57,6 @@ namespace Myco {
         public static int WordAt(string t, int i, out int a) { for (int n = 8; n > 1; n--) for (a = Math.Max(0, i - n + 1); a <= i && a + n <= t.Length; a++) if (!t.Substring(a, n).Any(c => c < 0x3400 || c > 0x9fff) && Lookup(t.Substring(a, n)).Count > 1) return n; a = i; return 1; }
         /// <summary>按日期从术语库取一条，长度适中、意思明确</summary>
         public static string[] Daily(int n) { var l = AllTerms().Where(x => x[1].Length > 4 && x[1].IndexOf(',') < 0 && x[1].Length < 24 && x[2].Length < 12 && (x[0] == "真菌学" || x[0] == "病原与致病性" || x[0] == "植物免疫" || x[0] == "病原物学名")).ToList(); return l.Count == 0 ? null : l[n % l.Count].Skip(1).ToArray(); }
-        public static byte[] Spore(uint seed, int n, uint rgb) { var b = new byte[n * n * 4]; ui_spore(seed, n, rgb, b); return b; }
         public static void Warm() { var t = new Thread(mt_warm) { IsBackground = true, Priority = ThreadPriority.BelowNormal }; t.Start(); }
 
         static int cur; static readonly object gate = new object();
@@ -94,7 +95,7 @@ namespace Myco {
     /// <summary>设置、生词本、我的术语。默认在 %APPDATA%\MycoTrans；若程序旁有 MycoTransData 文件夹则为便携模式，全部存放其中</summary>
     static class Store {
         public static readonly string Dir = AppDomain.CurrentDomain.BaseDirectory; public static string User, DataDir; public static bool Portable; public static string PortableDir => Path.Combine(Dir, "MycoTransData");
-        public static bool Icon = true, CopyCopy = true, Top, Bilingual, Mica = true, Tip, Serif = true; public static int Hotkey, Theme, Accent; public static double Font = 15;
+        public static bool Icon = true, CopyCopy = true, Top, Bilingual, Mica = true, Tip, Serif = true; public static int Hotkey = HotKey.Default, Theme, Accent; public static double Font = 15;
         public static string TermsPath => Path.Combine(User, "我的术语.txt"); public static string VocPath => Path.Combine(User, "生词本.csv"); static string Ini => Path.Combine(User, "settings.ini");
         public static List<Voc> Vocs = new List<Voc>();
         public static string Read(string p) { try { using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var r = new StreamReader(f, Encoding.UTF8, true)) return r.ReadToEnd(); } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
@@ -106,11 +107,11 @@ namespace Myco {
             Directory.CreateDirectory(User); Directory.CreateDirectory(DataDir);
             foreach (var l in Read(Ini).Split('\n')) {
                 int q = l.IndexOf('='); if (q < 0 || !int.TryParse(l.Substring(q + 1).Trim(), out int v)) continue; bool b = v != 0;
-                switch (l.Substring(0, q).Trim()) { case "icon": Icon = b; break; case "copycopy": CopyCopy = b; break; case "topmost": Top = b; break; case "interleave": Bilingual = b; break; case "mica": Mica = b; break; case "tip": Tip = b; break; case "serif": Serif = b; break; case "hotkey": Hotkey = Math.Max(0, Math.Min(4, v)); break; case "theme": Theme = Math.Max(0, Math.Min(2, v)); break; case "accent": Accent = Math.Max(0, Math.Min(3, v)); break; case "font": Font = Math.Max(12, Math.Min(24, v)); break; }
+                switch (l.Substring(0, q).Trim()) { case "icon": Icon = b; break; case "copycopy": CopyCopy = b; break; case "topmost": Top = b; break; case "interleave": Bilingual = b; break; case "mica": Mica = b; break; case "tip": Tip = b; break; case "serif": Serif = b; break; case "hotkey": Hotkey = HotKey.Legacy[Math.Max(0, Math.Min(4, v))]; break; case "keys": Hotkey = v & 0xFFF; break; case "theme": Theme = Math.Max(0, Math.Min(2, v)); break; case "accent": Accent = Math.Max(0, Math.Min(3, v)); break; case "font": Font = Math.Max(12, Math.Min(24, v)); break; }
             }
             Vocs = Csv(Read(VocPath)).Skip(1).Where(r => r[0] != "").Select(r => new Voc { Word = r[0], Phon = r.ElementAtOrDefault(1) ?? "", Mean = r.ElementAtOrDefault(2) ?? "", Date = r.ElementAtOrDefault(3) ?? "" }).ToList();
         }
-        public static void Save() { int B(bool b) => b ? 1 : 0; Write(Ini, $"icon={B(Icon)}\r\ncopycopy={B(CopyCopy)}\r\ntopmost={B(Top)}\r\ninterleave={B(Bilingual)}\r\nmica={B(Mica)}\r\ntip={B(Tip)}\r\nserif={B(Serif)}\r\nhotkey={Hotkey}\r\ntheme={Theme}\r\naccent={Accent}\r\nfont={(int)Font}\r\n"); }
+        public static void Save() { int B(bool b) => b ? 1 : 0; Write(Ini, $"icon={B(Icon)}\r\ncopycopy={B(CopyCopy)}\r\ntopmost={B(Top)}\r\ninterleave={B(Bilingual)}\r\nmica={B(Mica)}\r\ntip={B(Tip)}\r\nserif={B(Serif)}\r\nkeys={Hotkey}\r\ntheme={Theme}\r\naccent={Accent}\r\nfont={(int)Font}\r\n"); }
         static IEnumerable<List<string>> Csv(string s) {
             var row = new List<string>(); var f = new StringBuilder(); bool q = false;
             for (int i = 0; i < s.Length; i++) { char c = s[i];

@@ -32,7 +32,7 @@
     <!-- 翻译：右页 -->
     <Grid x:Name="QR" Grid.Column="1" Grid.RowSpan="2" Margin="1,0,0,0">
       <Grid x:Name="Hero" ClipToBounds="True">
-        <Image x:Name="Print" Stretch="Uniform" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <m:Spore x:Name="Print" HorizontalAlignment="Left" VerticalAlignment="Top"/>
         <StackPanel x:Name="Daily" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="46,0,40,34" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="OnDaily"/>
       </Grid>
       <Grid x:Name="Res" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition/><RowDefinition Height="56"/></Grid.RowDefinitions>

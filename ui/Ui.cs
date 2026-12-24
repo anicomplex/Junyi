@@ -63,14 +63,6 @@ namespace Myco {
         public static UIElement Rule(double top, double bottom) => new Border { Height = 1, Margin = new Thickness(0, top, 0, bottom) }.Bind(Border.BackgroundProperty, "Line");
         public static void Url(string u) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(u) { UseShellExecute = true }); } catch { } }
 
-        // ------------------------------------------------ 孢子印
-        static readonly Dictionary<string, ImageSource> prints = new Dictionary<string, ImageSource>();
-        /// <summary>在后台线程生成，完成后回到界面线程</summary>
-        public static void Spore(uint seed, int px, Action<ImageSource> done) {
-            var c = PrintColor; string k = seed + "/" + px + "/" + c; if (prints.TryGetValue(k, out var hit)) { done(hit); return; } var d = Dispatcher.CurrentDispatcher;
-            Task.Run(() => { var b = Engine.Spore(seed, px, (uint)(c.R << 16 | c.G << 8 | c.B)); var s = BitmapSource.Create(px, px, 96, 96, PixelFormats.Pbgra32, null, b, px * 4); s.Freeze(); d.BeginInvoke(DispatcherPriority.Background, new Action(() => { if (prints.Count > 3) prints.Clear(); prints[k] = s; done(s); })); });
-        }
-
         // ------------------------------------------------ 词条
         static readonly Dictionary<string, string> TagName = new Dictionary<string, string> { { "zk", "中考" }, { "gk", "高考" }, { "cet4", "四级" }, { "cet6", "六级" }, { "ky", "考研" }, { "toefl", "托福" }, { "ielts", "雅思" }, { "gre", "GRE" } };
         static readonly Dictionary<char, string> Exch = new Dictionary<char, string> { { 'p', "过去式" }, { 'd', "过去分词" }, { 'i', "现在分词" }, { '3', "三单" }, { 'r', "比较级" }, { 't', "最高级" }, { 's', "复数" } };
@@ -110,7 +102,7 @@ namespace Myco {
             foreach (var x in r.Where(v => v[0] == "T")) {
                 int cut = x[2].IndexOf('；'); string a = cut < 0 ? x[2] : x[2].Substring(0, cut), rest = cut < 0 ? "" : x[2].Substring(cut + 1);
                 var m = Sel(a, compact ? f * 1.3 : f * 1.75, "Accent", "Zh", 1.4); m.Margin = new Thickness(-2, compact ? 8 : 20, 0, 0); root.Children.Add(m);
-                if (rest != "") root.Children.Add(Sel("又译　" + rest.Replace("；", "、"), f * .92, "Text"));
+                if (rest != "") { double z = f * .92; var g = new DockPanel(); var h = Txt("又译", 12, "Dim").At(0, 0, 10); h.LineHeight = Math.Round(z * 1.6); h.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; DockPanel.SetDock(h, Dock.Left); g.Children.Add(h); g.Children.Add(Sel(rest.Replace("；", "、"), z)); root.Children.Add(g); }
                 var c = Txt(x[1], 12, "Dim"); if (x[3] != "" && !compact) { c.Inlines.Add(new Run("\u2003")); var fm = new Run(x[3]) { FontStyle = FontStyles.Italic, FontSize = 14 }; fm.SetResourceReference(TextElement.FontFamilyProperty, "En"); c.Inlines.Add(fm); } c.Margin = new Thickness(0, 5, 0, 0); root.Children.Add(c);
             }
             if (!compact) root.Children.Add(Rule(22, 0));

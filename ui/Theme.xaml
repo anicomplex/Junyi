@@ -15,7 +15,7 @@
   <Geometry x:Key="iSun">M12,7 A5,5 0 1 1 11.99,7 Z M12,1 V3 M12,21 V23 M4.22,4.22 L5.64,5.64 M18.36,18.36 L19.78,19.78 M1,12 H3 M21,12 H23 M4.22,19.78 L5.64,18.36 M18.36,5.64 L19.78,4.22</Geometry>
   <Geometry x:Key="iTrash">M3,6 H21 M19,6 V20 A2,2 0 0 1 17,22 H7 A2,2 0 0 1 5,20 V6 M8,6 V4 A2,2 0 0 1 10,2 H14 A2,2 0 0 1 16,4 V6</Geometry>
   <Geometry x:Key="iBack">M19,12 H5 M12,19 L5,12 L12,5</Geometry><Geometry x:Key="iGo">M5,12 H19 M12,5 L19,12 L12,19</Geometry>
-  <Geometry x:Key="iCheck">M4,12.5 L9.5,18 L20,6.5</Geometry><Geometry x:Key="iPair">M4,6 H20 M4,10 H14 M4,15 H20 M4,19 H14</Geometry>
+  <Geometry x:Key="iWarn">M12,3.5 L22,20.5 H2 Z M12,10 V14.5 M12,17.4 V17.5</Geometry><Geometry x:Key="iCheck">M4,12.5 L9.5,18 L20,6.5</Geometry><Geometry x:Key="iPair">M4,6 H20 M4,10 H14 M4,15 H20 M4,19 H14</Geometry>
 
   <Style TargetType="ToolTip"><Setter Property="Background" Value="{DynamicResource Solid}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="FontFamily" Value="{StaticResource UiFont}"/><Setter Property="FontSize" Value="12"/><Setter Property="Padding" Value="8,4,8,5"/><Setter Property="HasDropShadow" Value="False"/></Style>
 
